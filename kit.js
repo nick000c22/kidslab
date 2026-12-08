@@ -344,7 +344,11 @@
     var l = lessonCfg(lessonId); return !l || f.indexOf(l.topic) === -1;
   }
   function inFocus(lessonId, id) { return focusTopics(id).length > 0 && !outOfFocus(lessonId, id); }
-  function quizSettings(id) { return { len: Number(kidSetting("quizLen", id)) || 0, strict: !!kidSetting("strict", id) }; }
+  function quizSettings(id, lessonId) {
+    var pct = Number(kidSetting("passPct", id)) || 0, pt = kidSetting("passTopics", id);
+    if (pct && lessonId && Array.isArray(pt) && pt.length) { var l = lessonCfg(lessonId); if (!l || pt.indexOf(l.topic) === -1) pct = 0; }
+    return { len: Number(kidSetting("quizLen", id)) || 0, strict: !!kidSetting("strict", id), passPct: pct };
+  }
   // Lessons a grown-up has locked for this kid (on the grown-ups page) so they move on to harder ones, or that sit outside their focus.
   function isBlocked(lessonId, id) {
     var d = petDoc(id || playerId());

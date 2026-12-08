@@ -39,8 +39,10 @@ window.KIDSLAB_CONFIG = {
   // Per-kid quiz and focus settings. The grown-ups page can change these; what's saved there wins.
   //   focus: topic ids to work on (every other lesson is locked). quizLen: questions in an end quiz.
   //   strict: true = must get them all right in a row, a wrong answer starts the quiz again.
+  //   passPct: e.g. 50 = a quiz is a fixed set of questions and you pass with at least half right
+  //            (beats strict). passTopics: limit passPct to these topic ids (omit for every lesson).
   kidDefaults: {
-    jack: { focus: ["times"], quizLen: 10, strict: true }
+    jack: { focus: ["times"], quizLen: 10, strict: true, passPct: 50, passTopics: ["times"] }
   },
   subjects: [
     { id: "maths",   title: "Maths",   emoji: "🔢", color: "grape", sections: ["Basics", "Concepts", "Special"] },

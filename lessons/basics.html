@@ -1053,12 +1053,14 @@ button:focus-visible { outline: 4px solid var(--sun); outline-offset: 4px; }
   var ENGLISH = CFG.subject === "english";   // English quizzes give 🔧 car parts for the garage instead of grapes and tokens
   var QUIZ_N = L.quizN || 5;
   // Grown-ups can make quizzes longer, and strict: a wrong answer sends you back to the start.
-  var QS = K.quizSettings ? K.quizSettings() : { len: 0, strict: false };
+  var QS = K.quizSettings ? K.quizSettings(undefined, LESSON_ID) : { len: 0, strict: false };
   if (QS.len && !STRENGTH) QUIZ_N = Math.max(QUIZ_N, QS.len);
-  var STRICT = !!QS.strict;
+  // Pass mark: a fixed set of QUIZ_N questions, pass with at least PASS_NEED right. Beats strict.
+  var PASS_NEED = QS.passPct && !STRENGTH ? Math.max(1, Math.ceil(QUIZ_N * QS.passPct / 100)) : 0;
+  var STRICT = !!QS.strict && !PASS_NEED;
   document.title = L.title;
   $("m-emoji").textContent = L.emoji; $("m-title").textContent = L.title; $("m-intro").textContent = L.intro;
-  $("quiz-sub").textContent = "Get " + QUIZ_N + (STRICT ? " in a row" : "") + " right: " + (ENGLISH ? "🔧 5 car parts" + (SPIN ? " + a spin!" : " for your garage!") : "🍇 5 grapes" + (SPIN ? " + a spin!" : " for your teddy!"));
+  $("quiz-sub").textContent = "Get " + (PASS_NEED ? PASS_NEED + " out of " + QUIZ_N : QUIZ_N + (STRICT ? " in a row" : "")) + " right: " + (ENGLISH ? "🔧 5 car parts" + (SPIN ? " + a spin!" : " for your garage!") : "🍇 5 grapes" + (SPIN ? " + a spin!" : " for your teddy!"));
   if (STRENGTH) {
     $("go-practice").hidden = true;
     $("go-quiz").querySelector(".m-emoji").textContent = "💪⚡";
@@ -1159,11 +1161,11 @@ button:focus-visible { outline: 4px solid var(--sun); outline-offset: 4px; }
   function say(text, cls) { $("say").textContent = text; $("say").className = "say" + (cls ? " " + cls : ""); K.say(text); }
 
   /* ---------- playing ---------- */
-  var mode = "practice", right = 0, Q = null, locked = false, part = null;
+  var mode = "practice", right = 0, Q = null, locked = false, part = null, marks = [];
 
   function start(m, p) {
     if (m === "practice" && L.explore) return explore();
-    mode = m; right = 0; part = p == null ? null : p; show("game");
+    mode = m; right = 0; marks = []; part = p == null ? null : p; show("game");
     $("dots").hidden = mode !== "quiz";
     $("tag").textContent = L.title + "  ·  " + (mode === "quiz" ? "Quiz" : part != null ? L.parts[part].name : "Practice");
     next();
@@ -1201,6 +1203,10 @@ button:focus-visible { outline: 4px solid var(--sun); outline-offset: 4px; }
   }
   function renderDots() {
     var d = $("dots"); d.innerHTML = "";
+    if (PASS_NEED) { // one dot per question: ✓ or ✗
+      for (var j = 0; j < QUIZ_N; j++) { var t = document.createElement("span"); var m = marks[j]; t.className = "dot" + (m === true ? " yes" : m === false ? "" : j === marks.length ? " now" : ""); if (m === true) t.textContent = "✓"; if (m === false) t.textContent = "✗"; d.appendChild(t); }
+      return;
+    }
     for (var i = 0; i < QUIZ_N; i++) { var s = document.createElement("span"); s.className = "dot" + (i < right ? " yes" : i === right ? " now" : ""); if (i < right) s.textContent = "✓"; d.appendChild(s); }
   }
   function next() {
@@ -1288,8 +1294,9 @@ button:focus-visible { outline: 4px solid var(--sun); outline-offset: 4px; }
     if (locked) return;
     if (v === Q.answer) {
       locked = true; if (!Q.input) btn.classList.add("right");
-      right++; K.addStars(1, LESSON_ID); K.recordAnswer(LESSON_ID, true); refreshChips(); K.celebrate(btn); blip(7);
+      right++; if (mode === "quiz") marks.push(true); K.addStars(1, LESSON_ID); K.recordAnswer(LESSON_ID, true); refreshChips(); K.celebrate(btn); blip(7);
       if (mode === "quiz") renderDots();
+      if (mode === "quiz" && PASS_NEED && right >= PASS_NEED) { say(pickOne(["That's right!", "Brilliant!", "Yes! Well done!"]) + " " + Q.explain + " You got " + right + " right!", "good"); setTimeout(quizDone, 1400); return; }
       var praise = pickOne(["That's right!", "Brilliant!", "Yes! Well done!", "Super!", "You got it!"]);
       if (mode === "quiz" && right >= QUIZ_N) { say(praise + " " + Q.explain, "good"); setTimeout(quizDone, 1400); return; }
       say(praise + " " + Q.explain, "good");
@@ -1304,6 +1311,16 @@ button:focus-visible { outline: 4px solid var(--sun); outline-offset: 4px; }
       K.recordAnswer(LESSON_ID, false, mistake(v));
       locked = true; if (!Q.input) btn.classList.add("wrong");
       $("choices").querySelectorAll(".block").forEach(function (b) { if (b.textContent === String(Q.answer)) b.classList.add("right"); });
+      if (PASS_NEED) {
+        marks.push(false); renderDots();
+        if (marks.length - right > QUIZ_N - PASS_NEED) {
+          // Can't reach the pass mark any more: have another go at the whole quiz.
+          say("Oops! The answer is " + (Q.answerText || Q.answer) + ". " + Q.explain + " You got " + right + " right. You need " + PASS_NEED + " out of " + QUIZ_N + ". Let's try again!", "bad");
+          K.say("Oops! The answer is " + (Q.answerText || Q.answer) + ". Let's try the quiz again!");
+          setAction("Start again ▶", "leaf", function () { start("quiz"); });
+          return;
+        }
+      }
       if (STRICT) {
         // Strict quiz: no guessing your way through. Back to the start.
         var had = right; right = 0; renderDots();
