@@ -341,7 +341,11 @@
   // With a focus set, every lesson outside the focus topics is locked.
   function outOfFocus(lessonId, id) {
     var f = focusTopics(id); if (!f.length) return false;
-    var l = lessonCfg(lessonId); return !l || f.indexOf(l.topic) === -1;
+    var l = lessonCfg(lessonId); if (!l) return true;
+    // focusOpen: subjects that stay open during a focus (e.g. ["english"]).
+    var open = kidSetting("focusOpen", id);
+    if (Array.isArray(open) && open.indexOf(l.subject || "maths") !== -1) return false;
+    return f.indexOf(l.topic) === -1;
   }
   function inFocus(lessonId, id) { return focusTopics(id).length > 0 && !outOfFocus(lessonId, id); }
   function quizSettings(id, lessonId) {

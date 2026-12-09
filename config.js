@@ -41,8 +41,9 @@ window.KIDSLAB_CONFIG = {
   //   strict: true = must get them all right in a row, a wrong answer starts the quiz again.
   //   passPct: e.g. 50 = a quiz is a fixed set of questions and you pass with at least half right
   //            (beats strict). passTopics: limit passPct to these topic ids (omit for every lesson).
+  //   focusOpen: subjects that stay open while a focus is set, e.g. ["english"].
   kidDefaults: {
-    jack: { focus: ["times"], quizLen: 10, strict: true, passPct: 50, passTopics: ["times"] }
+    jack: { focus: ["times"], focusOpen: ["english"], quizLen: 10, strict: true, passPct: 50, passTopics: ["times"] }
   },
   subjects: [
     { id: "maths",   title: "Maths",   emoji: "🔢", color: "grape", sections: ["Basics", "Concepts", "Special"] },

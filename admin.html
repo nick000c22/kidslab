@@ -209,6 +209,7 @@ td input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--grape);
         <label>📝 Quiz length <select id="ks-len"></select></label>
         <label class="ks-chk"><input type="checkbox" id="ks-strict"> All right in a row, or start again</label>
         <label>✅ Pass mark <select id="ks-pass"></select></label>
+        <label class="ks-chk"><input type="checkbox" id="ks-eng"> Keep English open during a focus</label>
       </div>
       <p class="hint">Focus locks every lesson outside that topic (Garage, teddy and gym stay open, and their top-up quizzes use the focus topic). Focus lessons never rest for 2 days.</p>
       <div class="report-head">
@@ -463,6 +464,9 @@ td input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--grape);
       var op = document.createElement("option"); op.value = o[0]; op.textContent = o[1]; pSel.appendChild(op); });
     pSel.value = String(Number(eff("passPct")) || 0); if (!pSel.value) pSel.value = "0";
     pSel.onchange = function () { pet.passPct = Number(pSel.value) || 0; changed(); };
+    var eChk = $("ks-eng"), fo = eff("focusOpen");
+    eChk.checked = Array.isArray(fo) && fo.indexOf("english") !== -1;
+    eChk.onchange = function () { pet.focusOpen = eChk.checked ? ["english"] : []; changed(); };
     var n = 0, lastTopic = null, lastGroup = null;
     lessons.forEach(function (l) {
       // A header row for each subject + topic, with lock/unlock for the whole group.
